@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Digital Resume Builder</title>
+  <style>
+    /* Basic reset and dark obsidian theme */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background-color: #0b0d13;
+      color: #f1f5f9;
+      line-height: 1.5;
+    }
+    .hidden { display: none; }
+
+    /* Top navigation bar */
+    .navbar {
+      background-color: #141824;
+      border-bottom: 1px solid #262c3d;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .nav-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    /* Layout containers and cards */
+    .container { max-width: 1120px; margin: 22px auto; padding: 0 16px; }
+    .card {
+      background-color: #141824;
+      border: 1px solid #262c3d;
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .auth-card { max-width: 420px; margin: 60px auto; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; align-items: start; }
+
+    /* Form inputs and buttons */
+    label { display: block; font-size: 13px; color: #94a3b8; margin-top: 10px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 11px;
+      margin-top: 4px;
+      border-radius: 6px;
+      border: 1px solid #2e364c;
+      background-color: #0b0d13;
+      color: #f1f5f9;
+      font-size: 14px;
+    }
+    textarea { min-height: 64px; resize: vertical; }
+    button {
+      padding: 9px 14px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      background-color: #262c3d;
+      color: #ffffff;
+    }
+    button:hover { opacity: 0.9; }
+    .btn-blue { background-color: #3b82f6; }
+    .btn-green { background-color: #16a34a; }
+    .btn-amber { background-color: #d97706; }
+    .btn-red { background-color: #dc2626; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+
+    /* Messages, badges, and admin table */
+    .error { color: #f87171; font-size: 13px; margin-top: 8px; }
+    .success { color: #4ade80; font-size: 13px; margin-top: 8px; }
+    .badge { padding: 3px 9px; border-radius: 12px; font-size: 12px; font-weight: bold; }
+    .Pending { background-color: #854d0e; color: #fef08a; }
+    .Approved { background-color: #14532d; color: #bbf7d0; }
+    .Flagged { background-color: #7f1d1d; color: #fecaca; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px solid #262c3d; font-size: 14px; }
+    th { color: #94a3b8; }
+
+    /* Crisp white-paper resume preview sheet */
+    .paper {
+      background-color: #ffffff;
+      color: #111827;
+      padding: 28px;
+      border-radius: 10px;
+      min-height: 540px;
+    }
+    .paper h2 { font-size: 24px; color: #0f172a; }
+    .paper .job-title { font-size: 15px; color: #2563eb; font-weight: 600; margin-top: 2px; }
+    .paper .contact { font-size: 13px; color: #475569; border-bottom: 2px solid #0f172a; padding: 6px 0 10px; }
+    .paper h4 { margin-top: 14px; font-size: 13px; text-transform: uppercase; color: #1d4ed8; border-bottom: 1px solid #cbd5e1; }
+    .paper p { margin-top: 5px; font-size: 14px; white-space: pre-line; }
+
+    /* Responsive mobile layout and Print-only rules */
+    @media (max-width: 768px) { .two-col { grid-template-columns: 1fr; } }
+    @media print {
+      body { background: #ffffff; }
+      .no-print { display: none !important; }
+      .container { max-width: 100%; margin: 0; padding: 0; }
+      .two-col { display: block; }
+      .paper { padding: 0; border-radius: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. AUTHENTICATION SCREEN (Register & Login) -->
+  <div id="authScreen" class="container">
+    <div class="card auth-card">
+      <h2 style="color:#3b82f6;">Digital Resume Builder</h2>
+      <p style="color:#94a3b8; font-size:14px; margin-top:4px;">Register a new account or log in to continue.</p>
+
+      <label>Full Name (required for Register)</label>
+      <input type="text" id="authName" placeholder="e.g. Tarun Sharma">
+      <label>Email</label>
+      <input type="email" id="authEmail" placeholder="name@example.com">
+      <label>Password (min 6 characters)</label>
+      <input type="password" id="authPass" placeholder="Enter password">
+      <label>Role</label>
+      <select id="authRole">
+        <option value="Student">Student</option>
+        <option value="Admin">Admin</option>
+      </select>
+
+      <p id="authError" class="error"></p>
+      <div class="btn-row">
+        <button class="btn-blue" onclick="registerUser()">Register</button>
+        <button onclick="loginUser()">Login</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. MAIN WORKSPACE (Visible after login) -->
+  <div id="mainApp" class="hidden">
+    <nav class="navbar no-print">
+      <strong style="color:#3b82f6; font-size:17px;">Digital Resume Builder</strong>
+      <div class="nav-group">
+        <button class="btn-blue" onclick="showTab('builderTab')">Resume Builder</button>
+        <button id="adminTabBtn" class="hidden" onclick="showTab('adminTab')">Admin Panel</button>
+      </div>
+      <div class="nav-group">
+        <span id="userInfo" style="font-size:13px; color:#94a3b8;"></span>
+        <button class="btn-red" onclick="logoutUser()">Logout</button>
+      </div>
+    </nav>
+
+    <div class="container">
+      <!-- TAB 1: RESUME BUILDER & LIVE PREVIEW -->
+      <div id="builderTab">
+        <div class="two-col">
+          <!-- Left: Resume Form -->
+          <div class="card no-print">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <h3>Resume Details</h3>
+              <span id="statusBadge" class="badge Pending hidden">Pending</span>
+            </div>
+            <label>Full Name</label>
+            <input type="text" id="rName" oninput="updatePreview()" placeholder="Your full name">
+            <label>Job Title</label>
+            <input type="text" id="rTitle" oninput="updatePreview()" placeholder="e.g. Software Developer">
+            <label>Email</label>
+            <input type="email" id="rEmail" oninput="updatePreview()" placeholder="your@email.com">
+            <label>Phone</label>
+            <input type="text" id="rPhone" oninput="updatePreview()" placeholder="+91 98765 43210">
+            <label>Summary</label>
+            <textarea id="rSummary" oninput="updatePreview()" placeholder="Brief career objective..."></textarea>
+            <label>Education</label>
+            <textarea id="rEdu" oninput="updatePreview()" placeholder="Degree, university, year..."></textarea>
+            <label>Skills</label>
+            <input type="text" id="rSkills" oninput="updatePreview()" placeholder="HTML, CSS, JavaScript">
+            <label>Experience / Projects</label>
+            <textarea id="rExp" oninput="updatePreview()" placeholder="Internships or key projects..."></textarea>
+
+            <p id="builderMsg" class="success"></p>
+            <div class="btn-row">
+              <button class="btn-blue" onclick="saveResume()">Save Resume</button>
+              <button onclick="clearForm()">Clear Form</button>
+              <button class="btn-green" onclick="window.print()">Print / Save PDF</button>
+            </div>
+          </div>
+
+          <!-- Right: Live White-Paper Preview -->
+          <div class="paper">
+            <h2 id="pName">Your Name</h2>
+            <div class="job-title" id="pTitle">Job Title</div>
+            <div class="contact" id="pContact">Email | Phone</div>
+            <h4>Summary</h4>
+            <p id="pSummary">-</p>
+            <h4>Education</h4>
+            <p id="pEdu">-</p>
+            <h4>Skills</h4>
+            <p id="pSkills">-</p>
+            <h4>Experience / Projects</h4>
+            <p id="pExp">-</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: ADMIN PANEL (Admin role only) -->
+      <div id="adminTab" class="hidden no-print">
+        <div class="card">
+          <h3>Admin Moderation Panel</h3>
+          <label>Search Submitted Resumes</label>
+          <input type="text" id="adminSearch" oninput="showAdminList()" placeholder="Filter by name or job title...">
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr><th>Name</th><th>Job Title</th><th>Status</th><th>Actions</th></tr>
+              </thead>
+              <tbody id="adminTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Safely read arrays from localStorage (starts completely empty)
+    function loadData(key) {
+      try { return JSON.parse(localStorage.getItem(key)) || []; }
+      catch (e) { return []; }
+    }
+
+    var users = loadData("drb_users");
+    var resumes = loadData("drb_resumes");
+    var currentUser = null;
+
+    // 1. Register a new account with basic inline validation
+    function registerUser() {
+      var name = document.getElementById("authName").value.trim();
+      var email = document.getElementById("authEmail").value.trim();
+      var pass = document.getElementById("authPass").value;
+      var role = document.getElementById("authRole").value;
+      var err = document.getElementById("authError");
+
+      if (name === "") { err.textContent = "Full Name is required to register."; return; }
+      if (email.indexOf("@") === -1 || email.indexOf(".") === -1) { err.textContent = "Enter a valid email address."; return; }
+      if (pass.length < 6) { err.textContent = "Password must be at least 6 characters."; return; }
+
+      for (var i = 0; i < users.length; i++) {
+        if (users[i].email === email) { err.textContent = "This email is already registered."; return; }
+      }
+
+      var newUser = { name: name, email: email, pass: pass, role: role };
+      users.push(newUser);
+      localStorage.setItem("drb_users", JSON.stringify(users));
+      err.textContent = "";
+      startSession(newUser);
+    }
+
+    // 2. Log in an existing user
+    function loginUser() {
+      var email = document.getElementById("authEmail").value.trim();
+      var pass = document.getElementById("authPass").value;
+      var err = document.getElementById("authError");
+
+      if (email.indexOf("@") === -1 || pass.length < 6) {
+        err.textContent = "Enter a valid email and a 6+ character password.";
+        return;
+      }
+
+      for (var i = 0; i < users.length; i++) {
+        if (users[i].email === email && users[i].pass === pass) {
+          err.textContent = "";
+          startSession(users[i]);
+          return;
+        }
+      }
+      err.textContent = "Invalid email or password.";
+    }
+
+    // 3. Open the workspace and auto-load the user's saved resume if one exists
+    function startSession(user) {
+      currentUser = user;
+      document.getElementById("authScreen").classList.add("hidden");
+      document.getElementById("mainApp").classList.remove("hidden");
+      document.getElementById("userInfo").textContent = user.name + " (" + user.role + ")";
+      document.getElementById("adminTabBtn").className = user.role === "Admin" ? "" : "hidden";
+
+      clearForm();
+      for (var i = 0; i < resumes.length; i++) {
+        if (resumes[i].ownerEmail === user.email) {
+          fillForm(resumes[i]);
+          break;
+        }
+      }
+      showTab("builderTab");
+    }
+
+    // 4. Log out and return to the auth screen
+    function logoutUser() {
+      currentUser = null;
+      document.getElementById("mainApp").classList.add("hidden");
+      document.getElementById("authScreen").classList.remove("hidden");
+      document.getElementById("authPass").value = "";
+    }
+
+    // 5. Switch between Resume Builder and Admin Panel
+    function showTab(tabId) {
+      document.getElementById("builderTab").className = tabId === "builderTab" ? "" : "hidden";
+      document.getElementById("adminTab").className = tabId === "adminTab" ? "no-print" : "hidden no-print";
+      if (tabId === "adminTab") { showAdminList(); }
+    }
+
+    // 6. Update the white-paper preview on every keystroke
+    function updatePreview() {
+      document.getElementById("pName").textContent = document.getElementById("rName").value || "Your Name";
+      document.getElementById("pTitle").textContent = document.getElementById("rTitle").value || "Job Title";
+      var email = document.getElementById("rEmail").value || "Email";
+      var phone = document.getElementById("rPhone").value || "Phone";
+      document.getElementById("pContact").textContent = email + " | " + phone;
+      document.getElementById("pSummary").textContent = document.getElementById("rSummary").value || "-";
+      document.getElementById("pEdu").textContent = document.getElementById("rEdu").value || "-";
+      document.getElementById("pSkills").textContent = document.getElementById("rSkills").value || "-";
+      document.getElementById("pExp").textContent = document.getElementById("rExp").value || "-";
+    }
+
+    // Helper: fill form fields from a saved resume object
+    function fillForm(r) {
+      document.getElementById("rName").value = r.name;
+      document.getElementById("rTitle").value = r.title;
+      document.getElementById("rEmail").value = r.email;
+      document.getElementById("rPhone").value = r.phone;
+      document.getElementById("rSummary").value = r.summary;
+      document.getElementById("rEdu").value = r.edu;
+      document.getElementById("rSkills").value = r.skills;
+      document.getElementById("rExp").value = r.exp;
+      showStatusBadge(r.status);
+      updatePreview();
+    }
+
+    // Helper: show Pending / Approved / Flagged badge in Builder
+    function showStatusBadge(status) {
+      var badge = document.getElementById("statusBadge");
+      badge.textContent = status;
+      badge.className = "badge " + status;
+    }
+
+    // 7. Save or update the current user's resume in localStorage
+    function saveResume() {
+      var name = document.getElementById("rName").value.trim();
+      var msg = document.getElementById("builderMsg");
+      if (name === "") { msg.className = "error"; msg.textContent = "Full Name is required."; return; }
+
+      var data = {
+        ownerEmail: currentUser.email,
+        name: name,
+        title: document.getElementById("rTitle").value.trim(),
+        email: document.getElementById("rEmail").value.trim(),
+        phone: document.getElementById("rPhone").value.trim(),
+        summary: document.getElementById("rSummary").value.trim(),
+        edu: document.getElementById("rEdu").value.trim(),
+        skills: document.getElementById("rSkills").value.trim(),
+        exp: document.getElementById("rExp").value.trim(),
+        status: "Pending"
+      };
+
+      var updated = false;
+      for (var i = 0; i < resumes.length; i++) {
+        if (resumes[i].ownerEmail === currentUser.email) {
+          resumes[i] = data;
+          updated = true;
+          break;
+        }
+      }
+      if (!updated) { resumes.push(data); }
+
+      localStorage.setItem("drb_resumes", JSON.stringify(resumes));
+      showStatusBadge("Pending");
+      msg.className = "success";
+      msg.textContent = "Resume saved successfully!";
+    }
+
+    // 8. Clear all Builder form fields and reset preview
+    function clearForm() {
+      var ids = ["rName", "rTitle", "rEmail", "rPhone", "rSummary", "rEdu", "rSkills", "rExp"];
+      for (var i = 0; i < ids.length; i++) { document.getElementById(ids[i]).value = ""; }
+      document.getElementById("builderMsg").textContent = "";
+      document.getElementById("statusBadge").className = "badge Pending hidden";
+      updatePreview();
+    }
+
+    // 9. Admin: display and filter all submitted resumes in a table
+    function showAdminList() {
+      var query = document.getElementById("adminSearch").value.toLowerCase();
+      var tbody = document.getElementById("adminTableBody");
+      var html = "";
+
+      for (var i = 0; i < resumes.length; i++) {
+        var r = resumes[i];
+        var match = r.name.toLowerCase().indexOf(query) !== -1 || r.title.toLowerCase().indexOf(query) !== -1;
+        if (match) {
+          html += '<tr><td>' + r.name + '</td><td>' + (r.title || '-') + '</td>' +
+            '<td><span class="badge ' + r.status + '">' + r.status + '</span></td>' +
+            '<td class="nav-group">' +
+            '<button class="btn-green" onclick="setStatus(' + i + ',\'Approved\')">Approve</button>' +
+            '<button class="btn-amber" onclick="setStatus(' + i + ',\'Flagged\')">Flag</button>' +
+            '<button class="btn-red" onclick="deleteResume(' + i + ')">Delete</button></td></tr>';
+        }
+      }
+      tbody.innerHTML = html || '<tr><td colspan="4" style="color:#94a3b8;">No resumes found.</td></tr>';
+    }
+
+    // 10. Admin: approve or flag a resume
+    function setStatus(index, newStatus) {
+      resumes[index].status = newStatus;
+      localStorage.setItem("drb_resumes", JSON.stringify(resumes));
+      if (currentUser && resumes[index].ownerEmail === currentUser.email) { showStatusBadge(newStatus); }
+      showAdminList();
+    }
+
+    // 11. Admin: delete a resume from localStorage
+    function deleteResume(index) {
+      var removedEmail = resumes[index].ownerEmail;
+      resumes.splice(index, 1);
+      localStorage.setItem("drb_resumes", JSON.stringify(resumes));
+      if (currentUser && removedEmail === currentUser.email) { clearForm(); }
+      showAdminList();
+    }
+  </script>
+</body>
+</html>
